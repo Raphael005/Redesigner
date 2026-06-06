@@ -21,34 +21,24 @@ jobs:
         uses: NuGet/setup-nuget@v2
 
       - name: Restore NuGet packages
-        run: nuget restore MyWebsite.sln
+        run: nuget restore Redesigner.sln
 
-      - name: Build solution
-        run: msbuild MyWebsite.sln /p:Configuration=Release /p:Platform="Any CPU"
+      - name: Build Redesigner
+        run: msbuild Redesigner.sln /p:Configuration=Release /p:Platform="Any CPU"
 
-      - name: Obtain Redesigner binary
+      - name: Verify build output
         run: |
-          $releaseUrl = "https://github.com/seanofw/Redesigner/releases/latest/download/Redesigner.exe"
-          try {
-            Invoke-WebRequest -Uri $releaseUrl -OutFile "Redesigner.exe" -ErrorAction Stop
-            Write-Host "Downloaded Redesigner from release."
-          } catch {
-            Write-Host "Release binary not found. Building Redesigner from source..."
-            git clone --depth 1 https://github.com/seanofw/Redesigner.git _redesigner_src
-            nuget restore _redesigner_src\Redesigner.sln
-            msbuild _redesigner_src\Redesigner.sln /p:Configuration=Release /p:Platform="Any CPU"
-            Copy-Item _redesigner_src\Redesigner\bin\Release\Redesigner.exe -Destination "Redesigner.exe"
-            Write-Host "Built Redesigner from source."
-          }
-
-      - name: Verify Redesigner is available
-        run: |
-          if (-Not (Test-Path "Redesigner.exe")) {
-            Write-Error "Redesigner.exe not found. Build or download failed."
+          if (-Not (Test-Path "Redesigner\bin\Release\Redesigner.exe")) {
+            Write-Error "Build failed: Redesigner.exe not found in output."
             exit 1
           }
-          Write-Host "Redesigner.exe is ready."
+          Write-Host "Build succeeded. Redesigner.exe is available."
 
-      - name: Validate designer files
+      - name: Smoke test
         run: |
-          .\Redesigner.exe --verify --quiet -w MyWebsite\bin\MyWebsite.dll -r MyWebsite MyWebsite
+          .\Redesigner\bin\Release\Redesigner.exe --help
+          if ($LASTEXITCODE -ne 2) {
+            Write-Error "Unexpected exit code from --help: $LASTEXITCODE (expected 2)"
+            exit 1
+          }
+          Write-Host "Smoke test passed."
