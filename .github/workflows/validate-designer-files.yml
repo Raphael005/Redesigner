@@ -1,0 +1,40 @@
+name: Validate Designer Files
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build-and-validate:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Redesigner
+        run: msbuild Redesigner\Redesigner.csproj /p:Configuration=Release /p:Platform="AnyCPU" /p:TargetFrameworkVersion=v4.8
+
+      - name: Verify build output
+        run: |
+          if (-Not (Test-Path "Redesigner\bin\Release\Redesigner.exe")) {
+            Write-Error "Build failed: Redesigner.exe not found in output."
+            exit 1
+          }
+          Write-Host "Build succeeded. Redesigner.exe is available."
+
+      - name: Smoke test
+        run: |
+          & .\Redesigner\bin\Release\Redesigner.exe --help
+          $ec = $LASTEXITCODE
+          if ($ec -ne 2) {
+            Write-Error "Unexpected exit code from --help: $ec (expected 2)"
+            exit 1
+          }
+          Write-Host "Smoke test passed."
+          exit 0
