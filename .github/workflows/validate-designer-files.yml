@@ -30,9 +30,11 @@ jobs:
 
       - name: Smoke test
         run: |
-          .\Redesigner\bin\Release\Redesigner.exe --help
-          if ($LASTEXITCODE -ne 2) {
-            Write-Error "Unexpected exit code from --help: $LASTEXITCODE (expected 2)"
+          & .\Redesigner\bin\Release\Redesigner.exe --help
+          $ec = $LASTEXITCODE
+          if ($ec -ne 2) {
+            Write-Error "Unexpected exit code from --help: $ec (expected 2)"
             exit 1
           }
           Write-Host "Smoke test passed."
+          exit 0
