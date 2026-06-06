@@ -1,0 +1,54 @@
+name: Validate Designer Files
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build-and-validate:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Restore NuGet packages
+        run: nuget restore MyWebsite.sln
+
+      - name: Build solution
+        run: msbuild MyWebsite.sln /p:Configuration=Release /p:Platform="Any CPU"
+
+      - name: Obtain Redesigner binary
+        run: |
+          $releaseUrl = "https://github.com/seanofw/Redesigner/releases/latest/download/Redesigner.exe"
+          try {
+            Invoke-WebRequest -Uri $releaseUrl -OutFile "Redesigner.exe" -ErrorAction Stop
+            Write-Host "Downloaded Redesigner from release."
+          } catch {
+            Write-Host "Release binary not found. Building Redesigner from source..."
+            git clone --depth 1 https://github.com/seanofw/Redesigner.git _redesigner_src
+            nuget restore _redesigner_src\Redesigner.sln
+            msbuild _redesigner_src\Redesigner.sln /p:Configuration=Release /p:Platform="Any CPU"
+            Copy-Item _redesigner_src\Redesigner\bin\Release\Redesigner.exe -Destination "Redesigner.exe"
+            Write-Host "Built Redesigner from source."
+          }
+
+      - name: Verify Redesigner is available
+        run: |
+          if (-Not (Test-Path "Redesigner.exe")) {
+            Write-Error "Redesigner.exe not found. Build or download failed."
+            exit 1
+          }
+          Write-Host "Redesigner.exe is ready."
+
+      - name: Validate designer files
+        run: |
+          .\Redesigner.exe --verify --quiet -w MyWebsite\bin\MyWebsite.dll -r MyWebsite MyWebsite
