@@ -17,14 +17,8 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Setup NuGet
-        uses: NuGet/setup-nuget@v2
-
-      - name: Restore NuGet packages
-        run: nuget restore Redesigner.sln
-
       - name: Build Redesigner
-        run: msbuild Redesigner.sln /p:Configuration=Release /p:Platform="Any CPU"
+        run: msbuild Redesigner\Redesigner.csproj /p:Configuration=Release /p:Platform="AnyCPU" /p:TargetFrameworkVersion=v4.8
 
       - name: Verify build output
         run: |
